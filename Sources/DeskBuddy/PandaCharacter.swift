@@ -1,6 +1,5 @@
 import SpriteKit
 import DeskBuddyCore
-
 /// A fully procedural panda: every part is a vector shape, so it stays crisp on Retina
 /// displays at any size and needs no bitmap assets.
 ///
@@ -12,14 +11,12 @@ import DeskBuddyCore
 ///                               └ head ─ ears, face, blush, patches, blinkNode▸eyes▸pupils, nose, mouth
 final class PandaCharacter: SKNode {
     enum MouthShape { case smile, open, small, flat, sleepy }
-
     // MARK: Palette
     private static let ink = SKColor(red: 0.12, green: 0.12, blue: 0.15, alpha: 1)
     private static let cream = SKColor(red: 0.99, green: 0.98, blue: 0.95, alpha: 1)
     private static let outline = SKColor(red: 0.84, green: 0.81, blue: 0.78, alpha: 1)
     private static let blushColor = SKColor(red: 1.0, green: 0.60, blue: 0.68, alpha: 1)
     private static let heartColor = SKColor(red: 1.0, green: 0.42, blue: 0.58, alpha: 1)
-
     // MARK: Nodes
     private let shadow = SKNode()
     private let flipper = SKNode()
@@ -32,11 +29,9 @@ final class PandaCharacter: SKNode {
     private let pupilL = SKNode(), pupilR = SKNode()
     private let mouth = SKShapeNode()
     private var blushNodes: [SKShapeNode] = []
-
     private let headRest = CGPoint(x: 0, y: 96)
     private let armRestL: CGFloat = -0.14
     private let armRestR: CGFloat = 0.14
-
     // MARK: State
     private(set) var facingRight = true
     /// Where the eyes should look because of the real mouse cursor (-1...1 each axis).
@@ -45,18 +40,14 @@ final class PandaCharacter: SKNode {
     private var look = CGVector.zero
     private var blinkEnabled = true
     private var blinkTimer: TimeInterval = 2
-
     // MARK: Init
     override init() {
         super.init()
         build()
         resetPose()
     }
-
     required init?(coder aDecoder: NSCoder) { fatalError("init(coder:) is not supported") }
-
     // MARK: Construction
-
     private static func ellipse(_ w: CGFloat, _ h: CGFloat, fill: SKColor,
                                 stroke: SKColor = .clear, line: CGFloat = 0) -> SKShapeNode {
         let n = SKShapeNode(ellipseOf: CGSize(width: w, height: h))
@@ -65,7 +56,6 @@ final class PandaCharacter: SKNode {
         n.lineWidth = line
         return n
     }
-
     private func build() {
         // Soft contact shadow (two stacked translucent ellipses fake a blur cheaply).
         shadow.addChild(Self.ellipse(104, 18, fill: SKColor.black.withAlphaComponent(0.07)))
@@ -73,7 +63,6 @@ final class PandaCharacter: SKNode {
         addChild(shadow)
         addChild(flipper)
         flipper.addChild(bodyGroup)
-
         // Legs
         for (hip, x) in [(hipL, CGFloat(-22)), (hipR, CGFloat(22))] {
             hip.position = CGPoint(x: x, y: 24)
@@ -82,13 +71,11 @@ final class PandaCharacter: SKNode {
             hip.addChild(foot)
             bodyGroup.addChild(hip)
         }
-
         // Torso
         let torso = Self.ellipse(82, 74, fill: Self.cream, stroke: Self.outline, line: 1.5)
         torso.position = CGPoint(x: 0, y: 42)
         torso.zPosition = 1
         bodyGroup.addChild(torso)
-
         // Arms
         for (arm, x) in [(armL, CGFloat(-40)), (armR, CGFloat(40))] {
             arm.position = CGPoint(x: x, y: 64)
@@ -98,12 +85,10 @@ final class PandaCharacter: SKNode {
             arm.addChild(limb)
             bodyGroup.addChild(arm)
         }
-
         // Head
         head.position = headRest
         head.zPosition = 3
         bodyGroup.addChild(head)
-
         for x in [CGFloat(-40), CGFloat(40)] {
             let ear = Self.ellipse(30, 30, fill: Self.ink)
             ear.position = CGPoint(x: x, y: 35)
@@ -111,7 +96,6 @@ final class PandaCharacter: SKNode {
             head.addChild(ear)
         }
         head.addChild(Self.ellipse(108, 92, fill: Self.cream, stroke: Self.outline, line: 1.5))
-
         for x in [CGFloat(-38), CGFloat(38)] {
             let b = Self.ellipse(16, 10, fill: Self.blushColor)
             b.alpha = 0.55
@@ -120,7 +104,6 @@ final class PandaCharacter: SKNode {
             blushNodes.append(b)
             head.addChild(b)
         }
-
         for (x, rot) in [(CGFloat(-25), CGFloat(-0.45)), (CGFloat(25), CGFloat(0.45))] {
             let patch = Self.ellipse(25, 31, fill: Self.ink)
             patch.position = CGPoint(x: x, y: -3)
@@ -128,7 +111,6 @@ final class PandaCharacter: SKNode {
             patch.zPosition = 1
             head.addChild(patch)
         }
-
         blinkNode.position = CGPoint(x: 0, y: -3)
         blinkNode.zPosition = 2
         head.addChild(blinkNode)
@@ -145,25 +127,20 @@ final class PandaCharacter: SKNode {
             eye.addChild(pupil)
             eyes.addChild(eye)
         }
-
         let nose = Self.ellipse(14, 9, fill: Self.ink)
         nose.position = CGPoint(x: 0, y: -16)
         nose.zPosition = 2
         head.addChild(nose)
-
         mouth.position = CGPoint(x: 0, y: -22)
         mouth.zPosition = 2
         mouth.lineCap = .round
         head.addChild(mouth)
     }
-
     // MARK: Public API
-
     func setFacing(right: Bool) {
         facingRight = right
         flipper.xScale = right ? 1 : -1
     }
-
     /// Screen-space rect (in scene coordinates) that should capture mouse clicks.
     var hitRect: CGRect {
         guard let scene = scene else { return .zero }
@@ -173,7 +150,6 @@ final class PandaCharacter: SKNode {
         return CGRect(x: min(a.x, b.x), y: min(a.y, b.y),
                       width: abs(a.x - b.x), height: abs(a.y - b.y)).insetBy(dx: -4, dy: -4)
     }
-
     func update(_ dt: TimeInterval) {
         // Smooth eye tracking.
         let target = CGVector(dx: cursorLook.dx + animLook.dx, dy: cursorLook.dy + animLook.dy)
@@ -184,12 +160,10 @@ final class PandaCharacter: SKNode {
         let p = CGPoint(x: max(-1, min(1, look.dx)) * 2.8 * sign, y: max(-1, min(1, look.dy)) * 2.4)
         pupilL.position = p
         pupilR.position = p
-
         // Shadow shrinks as the body leaves the ground.
         let h = max(0, bodyGroup.position.y)
         shadow.setScale(max(0.6, 1 - h / 170))
         shadow.alpha = max(0.5, 1 - h / 200)
-
         // Natural blinking at irregular intervals, sometimes a quick double blink.
         if blinkEnabled {
             blinkTimer -= dt
@@ -199,11 +173,10 @@ final class PandaCharacter: SKNode {
             }
         }
     }
-
     func play(_ activity: Activity) {
         resetPose()
         switch activity {
-        case .idle: animateIdle()
+        case .idle: animateIdleVariety()
         case .walk: animateGait(period: 0.56, swing: 0.5, bob: 4, lean: 0)
         case .run: animateGait(period: 0.32, swing: 0.8, bob: 8, lean: -0.13)
         case .jump: animateJump()
@@ -222,24 +195,19 @@ final class PandaCharacter: SKNode {
         case .land: animateLand()
         }
     }
-
     // MARK: Pose helpers
-
     private func e(_ a: SKAction, _ m: SKActionTimingMode = .easeInEaseOut) -> SKAction {
         a.timingMode = m
         return a
     }
-
     private func rot(_ angle: CGFloat, _ d: TimeInterval) -> SKAction {
         e(SKAction.rotate(toAngle: angle, duration: d, shortestUnitArc: false))
     }
-
     private func blink(double: Bool) {
         guard blinkNode.action(forKey: "blink") == nil else { return }
         let once = SKAction.sequence([.scaleY(to: 0.1, duration: 0.07), .scaleY(to: 1, duration: 0.1)])
         blinkNode.run(double ? .sequence([once, .wait(forDuration: 0.08), once]) : once, withKey: "blink")
     }
-
     private func setMouth(_ shape: MouthShape) {
         let p = CGMutablePath()
         let dark = SKColor(red: 0.55, green: 0.15, blue: 0.22, alpha: 1)
@@ -265,8 +233,12 @@ final class PandaCharacter: SKNode {
         }
         mouth.path = p
     }
-
     private func resetPose() {
+        blinkNode.removeAllActions()
+        blinkNode.yScale = 1
+        for parent in [bodyGroup, head, armL, armR] {
+            parent.children.filter { $0.name == "activityProp" }.forEach { $0.removeFromParent() }
+        }
         for n in [bodyGroup, head, armL, armR, hipL, hipR, eyes, mouth] { n.removeAllActions() }
         removeAllActions()
         bodyGroup.position = .zero
@@ -285,11 +257,8 @@ final class PandaCharacter: SKNode {
         animLook = .zero
         blinkEnabled = true
     }
-
     private func forever(_ steps: [SKAction]) -> SKAction { .repeatForever(.sequence(steps)) }
-
     // MARK: Animations
-
     private func animateIdle() {
         let d = 1.1
         bodyGroup.run(forever([
@@ -300,7 +269,6 @@ final class PandaCharacter: SKNode {
         armL.run(forever([rot(armRestL - 0.06, 1.4), rot(armRestL + 0.05, 1.4)]))
         armR.run(forever([rot(armRestR + 0.06, 1.4), rot(armRestR - 0.05, 1.4)]))
     }
-
     private func animateGait(period: TimeInterval, swing: CGFloat, bob: CGFloat, lean: CGFloat) {
         let half = period / 2
         hipL.run(forever([rot(swing, half), rot(-swing, half)]))
@@ -314,7 +282,6 @@ final class PandaCharacter: SKNode {
         head.run(forever([e(.moveBy(x: 0, y: 2, duration: half)), e(.moveBy(x: 0, y: -2, duration: half))]))
         if lean != 0 { setMouth(.open) }
     }
-
     private func animateJump() {
         let up: CGFloat = 62
         bodyGroup.run(.sequence([
@@ -331,7 +298,6 @@ final class PandaCharacter: SKNode {
         armL.run(.sequence([rot(-2.5, 0.25), .wait(forDuration: 0.6), rot(armRestL, 0.3)]))
         armR.run(.sequence([rot(2.5, 0.25), .wait(forDuration: 0.6), rot(armRestR, 0.3)]))
     }
-
     private func animateSleep() {
         blinkEnabled = false
         let slump = CGPoint(x: headRest.x + 3, y: headRest.y - 12)
@@ -344,7 +310,6 @@ final class PandaCharacter: SKNode {
         armR.run(rot(armRestR - 0.12, 0.8))
         run(forever([.wait(forDuration: 1.5), .run { [weak self] in self?.spawnZ() }]), withKey: "zzz")
     }
-
     private func animateWakeUp() {
         blinkEnabled = false
         head.zRotation = 0.2
@@ -363,7 +328,6 @@ final class PandaCharacter: SKNode {
                                  e(.group([.scaleY(to: 1.06, duration: 0.4), .scaleX(to: 0.97, duration: 0.4)])),
                                  e(.group([.scaleY(to: 1, duration: 0.4), .scaleX(to: 1, duration: 0.4)]))]))
     }
-
     private func animateYawn() {
         mouth.run(.sequence([.wait(forDuration: 0.3), .run { [weak self] in self?.setMouth(.open) },
                              e(.scale(to: 1.8, duration: 0.5)), .wait(forDuration: 0.9),
@@ -377,7 +341,6 @@ final class PandaCharacter: SKNode {
         armL.run(.sequence([.wait(forDuration: 0.5), rot(-0.9, 0.5), .wait(forDuration: 0.6), rot(armRestL, 0.4)]))
         armR.run(.sequence([.wait(forDuration: 0.5), rot(0.9, 0.5), .wait(forDuration: 0.6), rot(armRestR, 0.4)]))
     }
-
     private func animateStretch() {
         armL.run(.sequence([rot(-2.9, 0.6), .wait(forDuration: 1.0), rot(armRestL, 0.5)]))
         armR.run(.sequence([rot(2.9, 0.6), .wait(forDuration: 1.0), rot(armRestR, 0.5)]))
@@ -389,7 +352,6 @@ final class PandaCharacter: SKNode {
         mouth.run(.sequence([.wait(forDuration: 0.5), .run { [weak self] in self?.setMouth(.small) },
                              .wait(forDuration: 1.4), .run { [weak self] in self?.setMouth(.smile) }]))
     }
-
     private func animateWave() {
         var steps: [SKAction] = [rot(2.5, 0.35)]
         for _ in 0..<4 { steps.append(contentsOf: [rot(2.05, 0.18), rot(2.85, 0.18)]) }
@@ -399,7 +361,6 @@ final class PandaCharacter: SKNode {
         blushNodes.forEach { $0.alpha = 0.8 }
         bodyGroup.run(forever([e(.moveBy(x: 0, y: 2, duration: 0.3)), e(.moveBy(x: 0, y: -2, duration: 0.3))]))
     }
-
     private func animateDance() {
         let beat = 0.45
         bodyGroup.run(forever([
@@ -415,7 +376,6 @@ final class PandaCharacter: SKNode {
         hipR.run(forever([rot(-0.1, beat), rot(0.4, beat)]))
         setMouth(.open)
     }
-
     private func animateLaugh() {
         setMouth(.open)
         eyes.run(e(.scaleY(to: 0.3, duration: 0.15)))
@@ -426,7 +386,6 @@ final class PandaCharacter: SKNode {
         armR.run(.sequence([rot(0.8, 0.3), .wait(forDuration: 1.7), rot(armRestR, 0.3)]))
         blushNodes.forEach { $0.alpha = 0.85 }
     }
-
     private func animateLookAround() {
         let lx = facingRight ? CGFloat(1) : CGFloat(-1)
         run(.sequence([
@@ -439,7 +398,6 @@ final class PandaCharacter: SKNode {
         bodyGroup.run(forever([e(.group([.scaleY(to: 1.02, duration: 1.0), .scaleX(to: 0.99, duration: 1.0)])),
                                e(.group([.scaleY(to: 1, duration: 1.0), .scaleX(to: 1, duration: 1.0)]))]))
     }
-
     private func animateBlowHearts() {
         armR.zPosition = 4
         armR.run(.sequence([rot(-1.6, 0.4), .wait(forDuration: 1.5), rot(armRestR, 0.4)]))
@@ -449,7 +407,6 @@ final class PandaCharacter: SKNode {
         let s: CGFloat = facingRight ? 1 : -1
         spawnHearts(3, startDelay: 0.6, spacing: 0.4, origin: CGPoint(x: 16 * s, y: 84))
     }
-
     private func animatePetted() {
         eyes.run(.sequence([e(.scaleY(to: 0.3, duration: 0.15)), .wait(forDuration: 1.6), e(.scaleY(to: 1, duration: 0.25))]))
         blushNodes.forEach { $0.alpha = 0.95 }
@@ -457,7 +414,6 @@ final class PandaCharacter: SKNode {
         bodyGroup.run(.sequence([e(.scaleY(to: 0.96, duration: 0.25)), .wait(forDuration: 1.4), e(.scaleY(to: 1, duration: 0.3))]))
         spawnHearts(2, startDelay: 0.3, spacing: 0.6, origin: CGPoint(x: 0, y: 150))
     }
-
     private func animateDragged() {
         armL.run(rot(-2.6, 0.2)); armR.run(rot(2.6, 0.2))
         eyes.run(e(.scale(to: 1.15, duration: 0.15)))
@@ -466,7 +422,6 @@ final class PandaCharacter: SKNode {
         hipR.run(forever([rot(-0.35, 0.5), rot(0.35, 0.5)]))
         bodyGroup.run(forever([rot(0.06, 0.6), rot(-0.06, 0.6)]))
     }
-
     private func animateFalling() {
         armL.run(rot(-2.7, 0.15)); armR.run(rot(2.7, 0.15))
         eyes.run(e(.scale(to: 1.2, duration: 0.1)))
@@ -474,7 +429,6 @@ final class PandaCharacter: SKNode {
         hipL.run(forever([rot(0.5, 0.12), rot(-0.5, 0.12)]))
         hipR.run(forever([rot(-0.5, 0.12), rot(0.5, 0.12)]))
     }
-
     private func animateLand() {
         bodyGroup.run(.sequence([
             e(.group([.scaleX(to: 1.22, duration: 0.1), .scaleY(to: 0.78, duration: 0.1)]), .easeOut),
@@ -482,9 +436,165 @@ final class PandaCharacter: SKNode {
         ]))
         eyes.run(.sequence([e(.scaleY(to: 0.3, duration: 0.08)), .wait(forDuration: 0.15), e(.scaleY(to: 1, duration: 0.2))]))
     }
+    // MARK: Extra idle animations (no changes to DeskBuddyCore required)
+    private var lastIdleVariant = -1
+
+    private func animateIdleVariety() {
+        let choice = (0...10).filter { $0 != lastIdleVariant }.randomElement() ?? 0
+        lastIdleVariant = choice
+        switch choice {
+        case 1: animateCoding()
+        case 2: animateBamboo()
+        case 3: animateMusic()
+        case 4: animateWeights()
+        case 5: animateSkateboard()
+        case 6: animateReading()
+        case 7: animateCoffee()
+        case 8: animateJuggling()
+        case 9: animateSurprise()
+        case 10: animateMeditation()
+        default: animateIdle()
+        }
+    }
+
+    private func prop(_ parent: SKNode, x: CGFloat, y: CGFloat) -> SKNode {
+        let n = SKNode()
+        n.name = "activityProp"
+        n.position = CGPoint(x: x, y: y)
+        n.zPosition = 6
+        parent.addChild(n)
+        return n
+    }
+
+    @discardableResult
+    private func rectangle(_ parent: SKNode, _ w: CGFloat, _ h: CGFloat,
+                           _ x: CGFloat, _ y: CGFloat, _ color: SKColor) -> SKShapeNode {
+        let n = SKShapeNode(rectOf: CGSize(width: w, height: h), cornerRadius: 3)
+        n.fillColor = color
+        n.strokeColor = Self.ink
+        n.lineWidth = 1
+        n.position = CGPoint(x: x, y: y)
+        parent.addChild(n)
+        return n
+    }
+
+    private func dot(_ parent: SKNode, _ size: CGFloat, _ x: CGFloat, _ y: CGFloat, _ color: SKColor) -> SKShapeNode {
+        let n = Self.ellipse(size, size, fill: color)
+        n.position = CGPoint(x: x, y: y)
+        parent.addChild(n)
+        return n
+    }
+
+    private func animateCoding() {
+        let p = prop(bodyGroup, x: 0, y: 38)
+        rectangle(p, 57, 33, 0, 8, .darkGray)
+        rectangle(p, 48, 24, 0, 8, .black)
+        for i in 0..<4 {
+            rectangle(p, CGFloat(16 + i * 5), 2, -6, CGFloat(16 - i * 5), .green)
+        }
+        rectangle(p, 65, 7, 0, -12, .lightGray)
+        armL.run(forever([rot(0.9, 0.15), rot(1.2, 0.15)]))
+        armR.run(forever([rot(-1.2, 0.15), rot(-0.9, 0.15)]))
+        head.run(forever([rot(0.07, 0.7), rot(-0.07, 0.7)]))
+        animLook = CGVector(dx: 0, dy: -1)
+    }
+
+    private func animateBamboo() {
+        let p = prop(bodyGroup, x: 17, y: 58)
+        rectangle(p, 8, 43, 0, 0, .green)
+        for y in [-12, 0, 12] { rectangle(p, 10, 2, 0, CGFloat(y), .brown) }
+        let leaf = Self.ellipse(20, 8, fill: .green)
+        leaf.position = CGPoint(x: 9, y: 16)
+        leaf.zRotation = 0.6
+        p.addChild(leaf)
+        armR.run(forever([rot(-1.4, 0.4), rot(-2.0, 0.4)]))
+        p.run(forever([.moveTo(y: 72, duration: 0.4), .moveTo(y: 58, duration: 0.4)]))
+        mouth.run(forever([.run { [weak self] in self?.setMouth(.open) }, .wait(forDuration: 0.2), .run { [weak self] in self?.setMouth(.small) }, .wait(forDuration: 0.2)]))
+    }
+
+    private func animateMusic() {
+        let p = prop(head, x: 0, y: 0)
+        let band = CGMutablePath()
+        band.addArc(center: CGPoint(x: 0, y: 5), radius: 48, startAngle: 0, endAngle: .pi, clockwise: false)
+        let arc = SKShapeNode(path: band)
+        arc.strokeColor = .purple; arc.lineWidth = 6
+        p.addChild(arc)
+        for x in [-49, 49] { rectangle(p, 15, 27, CGFloat(x), 0, .purple) }
+        animateDance()
+    }
+
+    private func animateWeights() {
+        for arm in [armL, armR] {
+            let p = prop(arm, x: 0, y: -30)
+            rectangle(p, 30, 5, 0, 0, .gray)
+            rectangle(p, 9, 20, -14, 0, .darkGray)
+            rectangle(p, 9, 20, 14, 0, .darkGray)
+        }
+        armL.run(forever([rot(-2.5, 0.65), rot(-0.3, 0.65)]))
+        armR.run(forever([rot(2.5, 0.65), rot(0.3, 0.65)]))
+        setMouth(.small)
+    }
+
+    private func animateSkateboard() {
+        let p = prop(bodyGroup, x: 0, y: 3)
+        p.zPosition = -1
+        rectangle(p, 100, 8, 0, 0, .orange)
+        for x in [-34, 34] { _ = dot(p, 11, CGFloat(x), -7, .darkGray) }
+        bodyGroup.run(forever([rot(0.12, 0.5), rot(-0.12, 0.5)]))
+        armL.run(rot(-1.3, 0.4)); armR.run(rot(1.3, 0.4))
+    }
+
+    private func animateReading() {
+        let p = prop(bodyGroup, x: 0, y: 44)
+        rectangle(p, 31, 36, -16, 0, .white)
+        rectangle(p, 31, 36, 16, 0, .white)
+        for y in [-8, 0, 8] {
+            rectangle(p, 20, 2, -16, CGFloat(y), .gray)
+            rectangle(p, 20, 2, 16, CGFloat(y), .gray)
+        }
+        armL.run(rot(1.0, 0.4)); armR.run(rot(-1.0, 0.4))
+        head.run(forever([rot(0.1, 1.1), rot(-0.1, 1.1)]))
+        animLook = CGVector(dx: 0, dy: -1)
+    }
+
+    private func animateCoffee() {
+        let p = prop(bodyGroup, x: 20, y: 48)
+        rectangle(p, 23, 28, 0, 0, .brown)
+        rectangle(p, 25, 5, 0, 15, Self.cream)
+        armR.run(forever([rot(-1.2, 0.6), rot(-2.0, 0.6)]))
+        p.run(forever([.moveTo(y: 73, duration: 0.6), .wait(forDuration: 0.5), .moveTo(y: 48, duration: 0.6)]))
+    }
+
+    private func animateJuggling() {
+        let p = prop(bodyGroup, x: 0, y: 55)
+        for (i, color) in [SKColor.red, .blue, .orange].enumerated() {
+            let ball = dot(p, 13, -30, 0, color)
+            ball.run(.sequence([.wait(forDuration: Double(i) * 0.35), forever([
+                .group([.moveTo(x: 0, duration: 0.35), .moveTo(y: 100, duration: 0.35)]),
+                .group([.moveTo(x: 30, duration: 0.35), .moveTo(y: 0, duration: 0.35)]),
+                .moveTo(x: -30, duration: 0.35)
+            ])]))
+        }
+        armL.run(forever([rot(1.0, 0.35), rot(1.6, 0.35)]))
+        armR.run(forever([rot(-1.6, 0.35), rot(-1.0, 0.35)]))
+    }
+
+    private func animateSurprise() {
+        setMouth(.open)
+        eyes.run(.sequence([.scale(to: 1.2, duration: 0.2), .wait(forDuration: 0.8), .scale(to: 1, duration: 0.3)]))
+        armL.run(.sequence([rot(-2.5, 0.2), .wait(forDuration: 0.8), rot(armRestL, 0.3)]))
+        armR.run(.sequence([rot(2.5, 0.2), .wait(forDuration: 0.8), rot(armRestR, 0.3)]))
+    }
+
+    private func animateMeditation() {
+        blinkEnabled = false
+        eyes.yScale = 0.12
+        setMouth(.sleepy)
+        armL.run(rot(1.1, 0.4)); armR.run(rot(-1.1, 0.4))
+        bodyGroup.run(forever([e(.scaleY(to: 0.94, duration: 1.5)), e(.scaleY(to: 1, duration: 1.5))]))
+    }
 
     // MARK: Particles
-
     private static func heartPath(_ s: CGFloat) -> CGPath {
         let p = CGMutablePath()
         p.move(to: CGPoint(x: 0, y: -s))
@@ -495,7 +605,6 @@ final class PandaCharacter: SKNode {
         p.closeSubpath()
         return p
     }
-
     private func spawnHearts(_ count: Int, startDelay: TimeInterval, spacing: TimeInterval, origin: CGPoint) {
         var steps: [SKAction] = [.wait(forDuration: startDelay)]
         for i in 0..<count {
@@ -505,7 +614,6 @@ final class PandaCharacter: SKNode {
         }
         run(.sequence(steps))
     }
-
     private func spawnHeart(at point: CGPoint) {
         let size = CGFloat.random(in: 5...8)
         let h = SKShapeNode(path: Self.heartPath(size))
@@ -524,7 +632,6 @@ final class PandaCharacter: SKNode {
             .removeFromParent(),
         ]))
     }
-
     private func spawnZ() {
         let z = SKLabelNode(text: "Z")
         z.fontName = "AvenirNext-Bold"
