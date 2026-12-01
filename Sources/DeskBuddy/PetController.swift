@@ -2,6 +2,7 @@ import AppKit
 import SpriteKit
 import DeskBuddyCore
 
+
 /// Owns the window, the scene, the behaviour engine and the state machine, and moves the
 /// window around the desktop. All decisions come from `BehaviorEngine`; this class only
 /// executes them.
@@ -10,11 +11,13 @@ final class PetController {
     let engine = BehaviorEngine()
     var contextMenu: NSMenu?
 
+
     private let store: SettingsStore
     private let window: PetWindow
     private let skView: PetSKView
     private let scene: PetScene
     private let rng = SystemRandom()
+
 
     private var machine = PetStateMachine()
     private var remaining: TimeInterval = 1
@@ -22,6 +25,18 @@ final class PetController {
     private var facingRight = true
     private var velocityY: CGFloat = 0
     private var passthroughTimer: TimeInterval = 0
+    // MARK: Interactive Feeding v1.1
+
+
+    private var activeFood: PandaCharacter.Food?
+    private var feedingRemaining: TimeInterval = 0
+    private var feedingElapsed: TimeInterval = 0
+
+
+    var isFeeding: Bool {
+        activeFood != nil
+    }
+
 
     // Mouse interaction
     private var isDragging = false
@@ -30,16 +45,21 @@ final class PetController {
     private var mouseDownLocation = CGPoint.zero
     private var clickTimes: [TimeInterval] = []
 
+
     private var globalMonitor: Any?
     private var localMonitor: Any?
     private var observers: [NSObjectProtocol] = []
 
+
     private var scale: CGFloat { CGFloat(settings.sizeScale) }
     private var windowSide: CGFloat { PetScene.designSize.width * scale }
 
+
     var isSleeping: Bool { machine.current == .sleep }
 
+
     // MARK: Lifecycle
+
 
     init(store: SettingsStore) {
         let loaded = store.load()
@@ -49,6 +69,7 @@ final class PetController {
         skView = PetSKView(frame: NSRect(origin: .zero, size: window.frame.size))
         scene = PetScene(size: PetScene.designSize)
 
+
         skView.allowsTransparency = true
         skView.wantsLayer = true
         skView.layer?.isOpaque = false
@@ -57,11 +78,13 @@ final class PetController {
         window.contentView = skView
         skView.presentScene(scene)
 
+
         wireScene()
         installMonitors()
         installSystemObservers()
         applySettings(resize: false)
     }
+
 
     deinit {
         if let m = globalMonitor { NSEvent.removeMonitor(m) }
@@ -69,6 +92,7 @@ final class PetController {
         observers.forEach { NSWorkspace.shared.notificationCenter.removeObserver($0) }
         observers.forEach { NotificationCenter.default.removeObserver($0) }
     }
+
 
     func start() {
         let vf = visibleFrame()
@@ -84,7 +108,9 @@ final class PetController {
         scene.say(Dialogue.greeting(name: settings.name))
     }
 
+
     // MARK: Wiring
+
 
     private func wireScene() {
         scene.onTick = { [weak self] dt in self?.tick(dt) }
@@ -97,6 +123,7 @@ final class PetController {
         }
     }
 
+
     private func installMonitors() {
         // Global mouse-moved monitors need no special permission (unlike key events).
         globalMonitor = NSEvent.addGlobalMonitorForEvents(matching: [.mouseMoved]) { [weak self] _ in
@@ -107,6 +134,7 @@ final class PetController {
             return event
         }
     }
+
 
     private func installSystemObservers() {
         let ws = NSWorkspace.shared.notificationCenter
@@ -122,7 +150,9 @@ final class PetController {
         })
     }
 
+
     // MARK: Geometry (all screen coordinates are AppKit's bottom-left origin)
+
 
     private func visibleFrame() -> NSRect {
         let probe = CGPoint(x: window.frame.midX, y: window.frame.minY + 40 * scale)
@@ -130,9 +160,11 @@ final class PetController {
         return screen?.visibleFrame ?? NSRect(x: 0, y: 0, width: 1440, height: 900)
     }
 
+
     /// `visibleFrame` already excludes the menu bar and Dock, so standing at its bottom edge
     /// means standing on top of the Dock.
     private func groundY(_ vf: NSRect) -> CGFloat { vf.minY - (PetScene.feetY - 4) * scale }
+
 
     private func xRange(_ vf: NSRect) -> ClosedRange<CGFloat> {
         let half = windowSide / 2
@@ -142,7 +174,9 @@ final class PetController {
         return lo <= hi ? lo...hi : lo...lo
     }
 
+
     private var isOnGround: Bool { abs(window.frame.origin.y - groundY(visibleFrame())) < 1.5 }
+
 
     private func repositionAfterScreenChange() {
         let vf = visibleFrame()
@@ -152,12 +186,28 @@ final class PetController {
         if machine.current != .dragged, machine.current != .falling, !isOnGround { startFalling() }
     }
 
+
     // MARK: Per-frame update (driven by SKScene.update, so it pauses with the display)
+
 
     private func tick(_ dt: TimeInterval) {
         guard !isDragging else { return }
+        if isFeeding {
+            if !isOnGround {
+                startFalling()
+                return
+            }
+            updateFeeding(dt)
+            updateMousePassthrough()
+            return
+        }
+
+
+
+
         let hour = Calendar.current.component(.hour, from: Date())
         engine.update(dt: dt, hour: hour, sleeping: machine.current == .sleep)
+
 
         switch machine.current {
         case .falling: applyGravity(dt)
@@ -165,11 +215,14 @@ final class PetController {
         default: break
         }
 
+
         if machine.current != .falling, machine.current != .dragged, !isOnGround { startFalling() }
+
 
         updateCursorLook()
         passthroughTimer -= dt
         if passthroughTimer <= 0 { passthroughTimer = 0.1; updateMousePassthrough() }
+
 
         switch machine.current {
         case .falling, .dragged: break
@@ -178,6 +231,7 @@ final class PetController {
             if remaining <= 0 { advance() }
         }
     }
+
 
     private func advance() {
         if let q = queued {
@@ -192,6 +246,7 @@ final class PetController {
             scene.say(Dialogue.line(for: engine.mood, rng: rng))
         }
     }
+
 
     /// Starts `activity`. User/physics interrupts pass `force: true` to bypass FSM rules.
     private func begin(_ activity: Activity, duration: TimeInterval, force: Bool = false) {
@@ -216,7 +271,9 @@ final class PetController {
         }
     }
 
+
     // MARK: Movement
+
 
     private func chooseDirection() {
         let r = xRange(visibleFrame())
@@ -226,6 +283,7 @@ final class PetController {
         else { facingRight = Bool.random() }
         scene.panda.setFacing(right: facingRight)
     }
+
 
     private func moveHorizontally(_ dt: TimeInterval) {
         let base: CGFloat = machine.current == .run ? 150 : 55
@@ -237,10 +295,13 @@ final class PetController {
         window.setFrameOrigin(NSPoint(x: x, y: window.frame.origin.y))
     }
 
+
     private func startFalling() {
+        cancelFeeding()
         velocityY = 0
         begin(.falling, duration: 0, force: true)
     }
+
 
     private func applyGravity(_ dt: TimeInterval) {
         velocityY -= 1800 * CGFloat(dt)
@@ -257,7 +318,9 @@ final class PetController {
         }
     }
 
+
     // MARK: Cursor
+
 
     private func updateCursorLook() {
         guard machine.current == .idle else { scene.panda.cursorLook = .zero; return }
@@ -268,6 +331,7 @@ final class PetController {
         scene.panda.cursorLook = CGVector(dx: max(-1, min(1, dx / 160)), dy: max(-1, min(1, dy / 160)))
     }
 
+
     /// Transparent pixels must not swallow clicks meant for the app underneath.
     private func updateMousePassthrough() {
         guard !isDragging else { return }
@@ -277,7 +341,9 @@ final class PetController {
         window.ignoresMouseEvents = !scene.panda.hitRect.contains(inScene)
     }
 
+
     // MARK: Mouse interaction
+
 
     private func mouseDown() {
         mouseDownLocation = NSEvent.mouseLocation
@@ -286,18 +352,21 @@ final class PetController {
         didDrag = false
     }
 
+
     private func mouseDragged() {
         let loc = NSEvent.mouseLocation
         if !didDrag {
             guard hypot(loc.x - mouseDownLocation.x, loc.y - mouseDownLocation.y) > 4 else { return }
             didDrag = true
             isDragging = true
+            cancelFeeding()
             queued = nil
             engine.register(.carry)
             begin(.dragged, duration: 0, force: true)
         }
         window.setFrameOrigin(NSPoint(x: loc.x - dragOffset.x, y: loc.y - dragOffset.y))
     }
+
 
     private func mouseUp() {
         if didDrag {
@@ -313,9 +382,12 @@ final class PetController {
         }
     }
 
+
     private func handleClick() {
+        guard !isFeeding else { return }
         let now = Date().timeIntervalSinceReferenceDate
         clickTimes = clickTimes.filter { now - $0 < 2.0 } + [now]
+
 
         if machine.current == .sleep {
             engine.register(.pet)
@@ -339,9 +411,12 @@ final class PetController {
         if rng.next() < 0.6 { scene.say(Dialogue.petted(rng: rng), duration: 2) }
     }
 
+
     // MARK: Commands (menu bar)
 
+
     var moodDescription: String { engine.mood.rawValue.capitalized }
+
 
     func toggleHidden() {
         settings.isHidden.toggle()
@@ -356,7 +431,9 @@ final class PetController {
         updateMousePassthrough()
     }
 
+
     func toggleSleep() {
+        cancelFeeding()
         if machine.current == .sleep {
             begin(.wakeUp, duration: Activity.wakeUp.duration(using: rng))
         } else {
@@ -370,29 +447,161 @@ final class PetController {
         }
     }
 
+
     func giveSnack() {
+        cancelFeeding()
         guard machine.current != .sleep else { return }
         engine.register(.feed)
         begin(.blowHearts, duration: Activity.blowHearts.duration(using: rng), force: true)
         scene.say(Dialogue.snack(rng: rng), duration: 2)
     }
 
+
+    // MARK: Interactive Feeding
+
+
+    func feed(_ food: PandaCharacter.Food) {
+        guard !isDragging, !settings.isHidden, isOnGround else { return }
+
+
+        queued = nil
+        velocityY = 0
+
+
+        begin(.idle, duration: 1, force: true)
+
+
+        activeFood = food
+        feedingElapsed = 0
+
+
+        switch food {
+        case .chilli:
+            feedingRemaining = 8
+            scene.say("Ooh! What's this?", duration: 1)
+
+
+        case .popcorn:
+            feedingRemaining = 30
+            scene.say("Movie time!", duration: 2)
+            engine.register(.feed)
+
+
+        case .bambooSticks:
+            feedingRemaining = 10
+            scene.say("Yummy! My favourite!", duration: 2)
+            engine.register(.feed)
+        }
+
+
+        skView.preferredFramesPerSecond = 60
+        scene.panda.cursorLook = .zero
+        scene.panda.playFood(food)
+    }
+
+
+    private func updateFeeding(_ dt: TimeInterval) {
+        guard let food = activeFood else { return }
+
+
+        feedingElapsed += dt
+        feedingRemaining -= dt
+
+
+        if case .chilli = food, feedingElapsed >= 1 {
+            let speed: CGFloat = 280 * scale
+            let range = xRange(visibleFrame())
+
+
+            var x = window.frame.origin.x
+            x += (facingRight ? 1 : -1)
+                * speed * CGFloat(dt)
+
+
+            if x >= range.upperBound {
+                x = range.upperBound
+                facingRight = false
+            } else if x <= range.lowerBound {
+                x = range.lowerBound
+                facingRight = true
+            }
+
+
+            scene.panda.setFacing(right: facingRight)
+
+
+            window.setFrameOrigin(
+                NSPoint(
+                    x: x,
+                    y: window.frame.origin.y
+                )
+            )
+        }
+
+
+        if feedingRemaining <= 0 {
+            finishFeeding()
+        }
+    }
+
+
+    private func finishFeeding() {
+        guard let food = activeFood else { return }
+
+
+        activeFood = nil
+        feedingRemaining = 0
+        feedingElapsed = 0
+
+
+        switch food {
+        case .chilli:
+            scene.say("Never again! Too spicy!", duration: 3)
+
+
+        case .popcorn:
+            scene.say("All finished!", duration: 2)
+
+
+        case .bambooSticks:
+            scene.say("I love you!", duration: 2)
+        }
+
+
+        begin(.idle, duration: 2, force: true)
+    }
+
+
+    private func cancelFeeding() {
+        activeFood = nil
+        feedingRemaining = 0
+        feedingElapsed = 0
+    }
+
+
+
+
+
+
     func rename(to newName: String) {
         settings.name = newName
         settings = settings.validated()
         persist()
-        scene.say("Call me \(settings.name)!", duration: 2.4)
+        scene.say("Call me \\(settings.name)!", duration: 2.4)
     }
+
 
     func setSize(_ value: Double) { settings.sizeScale = value; persist(); applySettings(resize: true) }
     func setMode(_ mode: PersonalityMode) { settings.mode = mode; persist(); applySettings(resize: false) }
     func setAlwaysOnTop(_ on: Bool) { settings.alwaysOnTop = on; persist(); applySettings(resize: false) }
     func setClickThrough(_ on: Bool) { settings.clickThrough = on; persist(); applySettings(resize: false) }
 
+
     private func persist() {
         settings = settings.validated()
         store.save(settings)
     }
+
 
     private func applySettings(resize: Bool) {
         window.level = settings.alwaysOnTop ? .floating : .normal
