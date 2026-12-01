@@ -1,7 +1,7 @@
 import AppKit
 import DeskBuddyCore
 
-/// Menu bar icon + the menu that is also used as the pet's right-click menu.
+/// Menu bar icon and shared right-click menu.
 final class MenuBarController: NSObject, NSMenuDelegate {
     let menu = NSMenu()
     private let statusItem = NSStatusBar.system.statusItem(withLength: NSStatusItem.squareLength)
@@ -19,11 +19,9 @@ final class MenuBarController: NSObject, NSMenuDelegate {
         statusItem.menu = menu
     }
 
-    // Rebuilt every time it opens so checkmarks and titles are always current.
     func menuNeedsUpdate(_ menu: NSMenu) {
         menu.removeAllItems()
         let s = pet.settings
-
         let header = NSMenuItem(title: "\(s.name) — feeling \(pet.moodDescription.lowercased())", action: nil, keyEquivalent: "")
         header.isEnabled = false
         menu.addItem(header)
@@ -31,7 +29,18 @@ final class MenuBarController: NSObject, NSMenuDelegate {
 
         add(menu, s.isHidden ? "Show \(s.name)" : "Hide \(s.name)", #selector(toggleHidden))
         add(menu, pet.isSleeping ? "Wake Up" : "Put to Sleep", #selector(toggleSleep))
-        add(menu, "Give a Snack", #selector(snack))
+
+        // MARK: Interactive Feeding v1.1
+        let foodMenu = NSMenu()
+        foodMenu.autoenablesItems = false
+        let canFeed = !s.isHidden && !pet.isFeeding
+        add(foodMenu, "🌶️ Chilli", #selector(feedChilli)).isEnabled = canFeed
+        add(foodMenu, "🍿 Popcorn Tub", #selector(feedPopcorn)).isEnabled = canFeed
+        add(foodMenu, "🎋 Bamboo Sticks", #selector(feedBamboo)).isEnabled = canFeed
+        let foodItem = NSMenuItem(title: pet.isFeeding ? "Eating…" : "🎋 Feed \(s.name)", action: nil, keyEquivalent: "")
+        foodItem.submenu = foodMenu
+        menu.addItem(foodItem)
+
         add(menu, "Rename…", #selector(renamePet))
         menu.addItem(.separator())
 
@@ -72,7 +81,9 @@ final class MenuBarController: NSObject, NSMenuDelegate {
 
     @objc private func toggleHidden() { pet.toggleHidden() }
     @objc private func toggleSleep() { pet.toggleSleep() }
-    @objc private func snack() { pet.giveSnack() }
+    @objc private func feedChilli() { pet.feed(.chilli) }
+    @objc private func feedPopcorn() { pet.feed(.popcorn) }
+    @objc private func feedBamboo() { pet.feed(.bambooSticks) }
     @objc private func toggleTop() { pet.setAlwaysOnTop(!pet.settings.alwaysOnTop) }
     @objc private func toggleClickThrough() { pet.setClickThrough(!pet.settings.clickThrough) }
 
@@ -85,7 +96,7 @@ final class MenuBarController: NSObject, NSMenuDelegate {
     }
 
     @objc private func renamePet() {
-        NSApp.activate(ignoringOtherApps: true)   // only because you explicitly asked to rename
+        NSApp.activate(ignoringOtherApps: true)
         let alert = NSAlert()
         alert.messageText = "Rename your buddy"
         alert.informativeText = "Up to 20 characters."
